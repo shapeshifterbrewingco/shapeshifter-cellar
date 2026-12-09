@@ -2,7 +2,7 @@
 
 import { logDay } from '@/lib/log-date'
 import { PackPlanSummary } from './PackPlan'
-import { stockQty } from '@/lib/stock-label'
+import { stockLabel } from '@/lib/stock-label'
 import { useEffect, useState } from 'react'
 import { X, FlaskConical, ArrowRightLeft, MoreHorizontal } from 'lucide-react'
 import { FermentChart, useBrewChart, DeleteReading } from '@/components/dashboard/BrewChartModal'
@@ -120,8 +120,7 @@ export function TankDetailSheet({ data, stages, more, onLog, logLabel = 'Log rea
             <ul className="bg-white rounded-2xl divide-y divide-gray-100 ring-1 ring-black/5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
               {data.stock.rows.map((r) => (
                 <li key={r.sku} className="px-3 py-2.5 flex items-baseline gap-3 text-sm tabular-nums">
-                  <span className="w-12 flex-shrink-0 text-gray-400">{r.format}</span>
-                  <span className={`font-semibold ${r.onHand <= 0 ? 'text-red-700' : 'text-gray-900'}`}>{stockQty(r)}</span>
+                  <span className={`font-semibold ${r.onHand <= 0 ? 'text-red-700' : 'text-gray-900'}`}>{stockLabel(r)}</span>
                 </li>
               ))}
             </ul>

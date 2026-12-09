@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FlaskConical, BarChart2, MoreHorizontal, TestTube2, Package, ChevronRight, ChevronDown, ClipboardList } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { stockQty } from '@/lib/stock-label'
+import { stockLabel } from '@/lib/stock-label'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -268,15 +268,15 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
     </div>
   ) : null
 
-  // Rebrews only: what is already in the cold store, from the Sales App. Boxed and
-  // counted in cartons and kegs so it never reads as the pack plan above it.
-  // Never made before: nothing shown.
+  // Rebrews only: what is already in the cold store, from the Sales App. Worded like
+  // the Splits ("67 × 24pk"); the plain muted styling under its own heading keeps it
+  // apart from the pack plan. Never made before: nothing shown.
   const stockLines = stock && !isEmpty ? (
     <div className={`${STOCK_BOX} mt-1 pt-1 px-0.5 text-[11px] leading-snug`} title="Stock on hand now, from the Sales App">
       <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400 whitespace-nowrap">Current stock</p>
       {stock.rows.map((r) => (
-        <p key={r.sku} className="whitespace-nowrap text-gray-400">
-          {r.format} <span className={r.onHand <= 0 ? 'font-semibold text-red-700' : 'text-gray-500'}>{stockQty(r)}</span>
+        <p key={r.sku} className="whitespace-nowrap text-gray-500">
+          <span className={r.onHand <= 0 ? 'font-semibold text-red-700' : ''}>{stockLabel(r)}</span>
         </p>
       ))}
     </div>
@@ -452,19 +452,23 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
           {sheet_split && (
             <div className={`${SPLIT_BOX} mt-1 px-2 py-1 text-xs`}>
               <p className={SPLIT_HEAD}>Packaging splits</p>
-              <p className="truncate text-gray-700">
-                <span className="font-semibold text-gray-900">{packDay}{sheet_split.proposed ? ' (proposed)' : ''}</span> · {sheet_split.parts.join(' · ')}
+              <p className="text-gray-700">
+                <span className="font-semibold text-gray-900 whitespace-nowrap">{packDay}{sheet_split.proposed ? ' (proposed)' : ''}</span>
+                {sheet_split.parts.map((part) => <span key={part} className="whitespace-nowrap"> · {part}</span>)}
               </p>
-              {fitLabel(sheet_split.fit) && <p className="font-semibold text-malt-dark truncate">{fitLabel(sheet_split.fit)}</p>}
+              {fitLabel(sheet_split.fit) && <p className="font-semibold text-malt-dark">{fitLabel(sheet_split.fit)}</p>}
             </div>
           )}
           {stock && (
-            <p className={`${STOCK_BOX} mt-1 pt-1 max-w-full truncate text-xs text-gray-400`}>
-              <span className="font-medium text-gray-500">Current stock</span>
-              {stock.rows.map((r) => (
-                <span key={r.sku}> · {r.format} <span className={r.onHand <= 0 ? 'font-semibold text-red-700' : 'text-gray-500'}>{stockQty(r)}</span></span>
-              ))}
-            </p>
+            <div className={`${STOCK_BOX} mt-1 pt-1 text-xs text-gray-500`}>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">Current stock</p>
+              {/* Wraps rather than cutting the last format off */}
+              <p>
+                {stock.rows.map((r, i) => (
+                  <span key={r.sku} className="whitespace-nowrap">{i > 0 && ' · '}<span className={r.onHand <= 0 ? 'font-semibold text-red-700' : ''}>{stockLabel(r)}</span></span>
+                ))}
+              </p>
+            </div>
           )}
           <div className="mt-1 empty:hidden"><PackChips brew={brew} split={sheet_split} tankName={tank.name} plato={latest_gravity?.plato} /></div>
         </div>

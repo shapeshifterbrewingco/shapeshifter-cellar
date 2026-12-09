@@ -1,9 +1,8 @@
 import type { TankStockRow } from '@/lib/tank-stock'
 
-/** "9 ctns", "18 kegs", "none", "12 owed". Worded as a count on hand, unlike the Splits' "109 × 24pk". */
-export function stockQty(r: TankStockRow): string {
-  if (r.onHand < 0) return `${-r.onHand} owed`
-  if (r.onHand === 0) return 'none'
-  const keg = r.format.endsWith(' L')
-  return `${r.onHand} ${keg ? (r.onHand === 1 ? 'keg' : 'kegs') : (r.onHand === 1 ? 'ctn' : 'ctns')}`
+/** "67 × 24pk", "20 × 50 L", "24pk none", "24pk 3 owed": the same shape as the Splits lines. */
+export function stockLabel(r: TankStockRow): string {
+  if (r.onHand < 0) return `${r.format} ${-r.onHand} owed`
+  if (r.onHand === 0) return `${r.format} none`
+  return `${r.onHand} × ${r.format}`
 }

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FlaskConical, BarChart2, MoreHorizontal, TestTube2, Package, ChevronRight, ChevronDown, ClipboardList } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { stockQty } from '@/lib/stock-label'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,9 +48,6 @@ interface TankCardProps {
   /** Half-height desktop card. Two of these stack in one grid cell. */
   compact?: boolean
 }
-
-// Stock on hand by urgency: out or under 2 weeks, 2-4 weeks, 4+ weeks
-const STOCK_TONE = { urgent: 'text-red-700', low: 'text-malt-dark', ok: 'text-gray-700' } as const
 
 const STAGE_TRANSITIONS: { label: string; stage: TankStage }[] = [
   { label: 'Active Ferment', stage: 'active_ferment' },
@@ -262,11 +260,17 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
     </div>
   ) : null
 
-  // Rebrews only: what is already in the cold store, so the pack's urgency is plain. Never made before: nothing shown.
+  // Rebrews only: what is already in the cold store, from the Sales App. Boxed and
+  // counted in cartons and kegs so it never reads as the pack plan above it.
+  // Never made before: nothing shown.
   const stockLines = stock && !isEmpty ? (
-    <div className="text-[11px] leading-snug text-gray-500 tabular-nums" title="On hand in the Sales App, and weeks of cover at the current rate">
-      <p className={`font-semibold whitespace-nowrap ${STOCK_TONE[stock.tone]}`}>In stock</p>
-      {stock.rows.map((r) => <p key={r.sku} className={`whitespace-nowrap ${r.tone === 'ok' ? '' : STOCK_TONE[r.tone]}`}>{r.line}</p>)}
+    <div className="mt-1 rounded-md bg-gray-100 px-1.5 py-1 text-[11px] leading-snug tabular-nums" title="Stock on hand now, from the Sales App">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">Current stock</p>
+      {stock.rows.map((r) => (
+        <p key={r.sku} className="whitespace-nowrap text-gray-500">
+          {r.format} <span className={`font-semibold ${r.onHand <= 0 ? 'text-red-700' : 'text-gray-900'}`}>{stockQty(r)}</span>
+        </p>
+      ))}
     </div>
   ) : null
 
@@ -444,9 +448,11 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
           )}
           {fitLabel(sheet_split?.fit) && <p className="text-xs font-semibold text-malt-dark truncate">{fitLabel(sheet_split?.fit)}</p>}
           {stock && (
-            <p className="text-xs text-gray-400 truncate tabular-nums">
-              <span className={`font-semibold ${STOCK_TONE[stock.tone]}`}>In stock</span>
-              {stock.rows.map((r) => <span key={r.sku}> · <span className={r.tone === 'ok' ? '' : STOCK_TONE[r.tone]}>{r.line}</span></span>)}
+            <p className="mt-1 max-w-full truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 tabular-nums">
+              <span className="font-semibold text-gray-700">Current stock</span>
+              {stock.rows.map((r) => (
+                <span key={r.sku}> · {r.format} <span className={`font-semibold ${r.onHand <= 0 ? 'text-red-700' : 'text-gray-900'}`}>{stockQty(r)}</span></span>
+              ))}
             </p>
           )}
           <div className="mt-1 empty:hidden"><PackChips brew={brew} split={sheet_split} tankName={tank.name} plato={latest_gravity?.plato} /></div>

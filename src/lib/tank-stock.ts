@@ -3,45 +3,31 @@
 // no Sales App SKU, or a SKU that has never been sold, gets nothing and the
 // card shows no stock section.
 //
-// On hand and cover come from the Sales App's own calculation (copied in
+// On hand comes from the Sales App's own calculation (copied in
 // planner/sales-app/), so the figures match its Stock page.
 
 import { loadStockInputs, computeStockRows, makeFlags } from '@/lib/planner/sales-app/stock'
 import { brandOf, brandMatches, splitsFormatFor } from '@/lib/planner/sales-app/splits'
-import { adelaideNow, dayKey } from '@/lib/planner/google'
+import { adelaideNow } from '@/lib/planner/google'
 import type { TankDashboardData } from '@/types'
 
 export interface TankStockRow {
   sku: string
   /** "24pk", "50 L" */
   format: string
-  /** Cartons or kegs on hand. Negative means orders taken against stock not yet packed. */
+  /** Cartons or kegs on hand now. Negative means orders taken against stock not yet packed. */
   onHand: number
-  /** One short line for a card: "42 × 24pk · 3 wk", "24pk out", "24pk 12 owed" */
-  line: string
-  /** urgent: out or under 2 weeks. low: 2-4 weeks. ok: 4+ weeks or not selling. */
-  tone: 'urgent' | 'low' | 'ok'
-  /** Average sold a week over the last 8 weeks (or weeks on sale) */
-  perWeek: number
-  /** When it runs out at that rate, YYYY-MM-DD. Null when out already or not selling. */
-  runOut: string | null
 }
 
 export interface TankStock {
   rows: TankStockRow[]
-  /** The most urgent row's tone, for colouring a heading */
-  tone: TankStockRow['tone']
 }
 
 type Col = { code: string; name: string }
-type Row = {
-  code: string; name: string; soh: number | null; owed: number; perWeek: number
-  weeks: number | null; runOut: Date | null; band: string
-}
+type Row = { code: string; soh: number | null }
 
 const SHORT: Record<string, string> = { '24PK': '24pk', '16PK': '16pk', '50L': '50 L', '30L': '30 L', '20L': '20 L' }
 const ORDER = ['24PK', '16PK', '50L', '30L', '20L']
-const TONE_RANK = { urgent: 0, low: 1, ok: 2 } as const
 
 type Snapshot = { columns: Col[]; rows: Map<string, Row>; lastSold: Map<string, string>; isRetired: (brand: string) => boolean }
 
@@ -88,23 +74,6 @@ async function read(): Promise<void> {
   }
 }
 
-function toneOf(band: string): TankStockRow['tone'] {
-  if (band === 'out' || band === 'dormant' || band === 'red' || band === 'amber') return 'urgent'
-  if (band === 'yellow') return 'low'
-  return 'ok'
-}
-
-function coverText(r: Row, fmt: string): string {
-  const soh = r.soh ?? 0
-  if (soh < 0) return `${fmt} ${-soh} owed`
-  if (soh === 0) return `${fmt} out`
-  const head = `${soh} × ${fmt}`
-  if (r.weeks == null) return `${head} · not selling`
-  if (r.weeks < 1) return `${head} · <1 wk`
-  if (r.weeks >= 52) return `${head} · 52+ wk`
-  return `${head} · ${Math.floor(r.weeks)} wk`
-}
-
 /** The one SKU per pack format a beer belongs to, out of those that have sold before. */
 function skusFor(snap: Snapshot, beerName: string, style: string | null): Col[] {
   const key = brandOf(beerName)
@@ -141,22 +110,13 @@ export async function stockByTank(tanks: TankDashboardData[]): Promise<Map<strin
   if (!snap) return result
   for (const t of tanks) {
     if (!t.brew) continue
-    const rows: TankStockRow[] = skusFor(snap, t.brew.beer_name, t.brew.style ?? null).map((c) => {
-      const r = snap.rows.get(c.code)!
-      const fmt = SHORT[splitsFormatFor(c)] ?? splitsFormatFor(c)
-      return {
-        sku: c.code,
-        format: fmt,
-        onHand: r.soh ?? 0,
-        line: coverText(r, fmt),
-        tone: toneOf(r.band),
-        perWeek: Math.round(r.perWeek * 10) / 10,
-        runOut: r.runOut && (r.soh ?? 0) > 0 ? dayKey(r.runOut) : null,
-      }
-    })
+    const rows: TankStockRow[] = skusFor(snap, t.brew.beer_name, t.brew.style ?? null).map((c) => ({
+      sku: c.code,
+      format: SHORT[splitsFormatFor(c)] ?? splitsFormatFor(c),
+      onHand: snap.rows.get(c.code)!.soh ?? 0,
+    }))
     if (!rows.length) continue
-    const tone = rows.reduce<TankStockRow['tone']>((m, r) => (TONE_RANK[r.tone] < TONE_RANK[m] ? r.tone : m), 'ok')
-    result.set(t.tank.id, { rows, tone })
+    result.set(t.tank.id, { rows })
   }
   return result
 }

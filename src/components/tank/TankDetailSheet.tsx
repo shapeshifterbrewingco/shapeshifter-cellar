@@ -112,6 +112,27 @@ export function TankDetailSheet({ data, stages, more, onLog, logLabel = 'Log rea
           ))}
         </section>
 
+        {/* Rebrews only: what is already in the cold store, from the Sales App */}
+        {data.stock && (
+          <section>
+            <h3 className="text-[11px] font-medium text-gray-400 uppercase tracking-wide mb-2">In stock (Sales App)</h3>
+            <ul className="bg-white rounded-2xl divide-y divide-gray-100 ring-1 ring-black/5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+              {data.stock.rows.map((r) => (
+                <li key={r.sku} className="px-3 py-2.5 flex items-baseline gap-3 text-sm tabular-nums">
+                  <span className="w-12 flex-shrink-0 text-gray-400">{r.format}</span>
+                  <span className={`font-semibold ${r.tone === 'urgent' ? 'text-red-700' : r.tone === 'low' ? 'text-malt-dark' : 'text-gray-900'}`}>
+                    {r.onHand < 0 ? `${-r.onHand} owed` : r.onHand === 0 ? 'Out' : `${r.onHand} on hand`}
+                  </span>
+                  <span className="ml-auto text-xs text-gray-500 text-right">
+                    {r.perWeek > 0 ? `${r.perWeek}/wk` : 'Not selling'}
+                    {r.runOut && ` · out ${new Date(r.runOut + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="bg-white rounded-2xl pt-3 pb-1 px-1 ring-1 ring-black/5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
           <FermentChart brew={brew} data={chart} loading={loading} height={260} />
         </section>

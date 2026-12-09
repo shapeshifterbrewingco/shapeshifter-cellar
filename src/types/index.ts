@@ -269,6 +269,8 @@ export interface TankDashboardData {
   latest_vdk?: { result: VdkResult; recorded_at: string } | null
   /** Planned pack day and formats, from the Packaging Splits sheet. Null when the beer is not on it. */
   sheet_split?: import('@/lib/tank-splits').SheetSplit | null
+  /** Rebrews only: cartons and kegs on hand in the Sales App, per pack format. Null for a beer never made before. */
+  stock?: import('@/lib/tank-stock').TankStock | null
   /** Dry hops, fruit and cellar additions still to go in. Null when the beer has none. */
   additions?: import('@/lib/brew-sheet').AdditionStatus | null
   packaging_split?: PackagingSplit | null

@@ -15,6 +15,7 @@ import { getBirthday } from '@/app/settings/actions'
 import { breweryToday } from '@/lib/dates'
 import { isRtd } from '@/lib/rtd'
 import { splitsByTank } from '@/lib/tank-splits'
+import { stockByTank, stockRefresh } from '@/lib/tank-stock'
 import { formatUserName } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/server'
 import { getSettings } from '@/app/settings/actions'
@@ -94,9 +95,16 @@ export default async function DashboardPage() {
     if (result.error) console.error('[dashboard] temperature log failed:', result.error)
   })
 
-  // Planned pack day and formats for each beer, from the Splits sheet
-  const sheetSplits = await splitsByTank(tanks)
-  for (const t of tanks) t.sheet_split = sheetSplits.get(t.tank.id) ?? null
+  // Planned pack day and formats for each beer, from the Splits sheet, and
+  // for a rebrew, how much is already in the cold store (Sales App)
+  const [sheetSplits, stock] = await Promise.all([splitsByTank(tanks), stockByTank(tanks)])
+  for (const t of tanks) {
+    t.sheet_split = sheetSplits.get(t.tank.id) ?? null
+    t.stock = stock.get(t.tank.id) ?? null
+  }
+  // A stale stock copy is refreshed in the background; let that read finish after the page is sent
+  const stockRead = stockRefresh()
+  if (stockRead) after(() => stockRead)
 
   // Brew days still running: started, but OG not in yet. Their sheets feed the panel at the top.
   const openBrews = tanks.filter((t) => t.brew && t.brew.stage === 'active_ferment' && t.brew.og_plato == null)

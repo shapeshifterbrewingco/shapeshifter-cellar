@@ -48,6 +48,9 @@ interface TankCardProps {
   compact?: boolean
 }
 
+// Stock on hand by urgency: out or under 2 weeks, 2-4 weeks, 4+ weeks
+const STOCK_TONE = { urgent: 'text-red-700', low: 'text-malt-dark', ok: 'text-gray-700' } as const
+
 const STAGE_TRANSITIONS: { label: string; stage: TankStage }[] = [
   { label: 'Active Ferment', stage: 'active_ferment' },
   { label: 'Diacetyl Rest', stage: 'diacetyl_rest' },
@@ -56,7 +59,7 @@ const STAGE_TRANSITIONS: { label: string; stage: TankStage }[] = [
 ]
 
 export function TankCard({ data, recipes, currentUser, allTanks, settings, cardSize = 'medium', listMode = false, compact = false }: TankCardProps) {
-  const { tank, brew, latest_gravity, temperature, set_point_c, days_in_tank, style_colour, latest_vdk, packaging_split, next_scheduled_brew, additions, sheet_split } = data
+  const { tank, brew, latest_gravity, temperature, set_point_c, days_in_tank, style_colour, latest_vdk, packaging_split, next_scheduled_brew, additions, sheet_split, stock } = data
   const isEmpty = !brew || brew.stage === 'empty'
   const stage = brew?.stage ?? 'empty'
   const vdkPassed = stage === 'vdk_pass' || latest_vdk?.result === 'pass'
@@ -259,6 +262,14 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
     </div>
   ) : null
 
+  // Rebrews only: what is already in the cold store, so the pack's urgency is plain. Never made before: nothing shown.
+  const stockLines = stock && !isEmpty ? (
+    <div className="text-[11px] leading-snug text-gray-500 tabular-nums" title="On hand in the Sales App, and weeks of cover at the current rate">
+      <p className={`font-semibold whitespace-nowrap ${STOCK_TONE[stock.tone]}`}>In stock</p>
+      {stock.rows.map((r) => <p key={r.sku} className={`whitespace-nowrap ${r.tone === 'ok' ? '' : STOCK_TONE[r.tone]}`}>{r.line}</p>)}
+    </div>
+  ) : null
+
   const sheetStages: StageOption[] = STAGE_TRANSITIONS
     .filter((t) => t.stage !== stage)
     .map((t) => ({
@@ -432,6 +443,12 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
             </p>
           )}
           {fitLabel(sheet_split?.fit) && <p className="text-xs font-semibold text-malt-dark truncate">{fitLabel(sheet_split?.fit)}</p>}
+          {stock && (
+            <p className="text-xs text-gray-400 truncate tabular-nums">
+              <span className={`font-semibold ${STOCK_TONE[stock.tone]}`}>In stock</span>
+              {stock.rows.map((r) => <span key={r.sku}> · <span className={r.tone === 'ok' ? '' : STOCK_TONE[r.tone]}>{r.line}</span></span>)}
+            </p>
+          )}
           <div className="mt-1 empty:hidden"><PackChips brew={brew} split={sheet_split} tankName={tank.name} plato={latest_gravity?.plato} /></div>
         </div>
         <div className="flex-shrink-0 flex flex-col items-end gap-1">
@@ -694,6 +711,7 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
                       </div>
                     )}
                     {splitLines}
+                    {stockLines}
                     {brew && <PackChips brew={brew} split={sheet_split} tankName={tank.name} plato={latest_gravity?.plato} onOpen={() => setShowSplitModal(true)} />}
                   </div>
                 </div>
@@ -1133,6 +1151,7 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
 
               {/* Planned pack from the Splits sheet, then the app's own plan if there is one */}
               {splitLines}
+              {stockLines}
               {brew && <PackChips brew={brew} split={sheet_split} tankName={tank.name} plato={latest_gravity?.plato} onOpen={() => setShowSplitModal(true)} />}
             </div>
           </div>

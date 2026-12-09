@@ -49,8 +49,12 @@ interface TankCardProps {
   compact?: boolean
 }
 
-// Packaging splits sit in a raised white panel, so they stand out above the flat grey Current stock box
-const SPLIT_BOX = 'rounded-md bg-white ring-1 ring-black/10 shadow-[0_2px_6px_rgba(16,24,40,0.12)] tabular-nums'
+// Packaging splits: a filled panel with a brand-colour bar down the left, the
+// main thing on the card. Current stock sits under it as plain muted text, no box.
+// Day and night: "white" is the card colour at night, so neither leans on white or a shadow.
+const SPLIT_BOX = 'rounded-md bg-gray-100 border-l-[3px] border-hops dark:border-water tabular-nums'
+const SPLIT_HEAD = 'text-[10px] font-semibold uppercase tracking-wide text-hops'
+const STOCK_BOX = 'border-t border-gray-200 tabular-nums'
 
 const STAGE_TRANSITIONS: { label: string; stage: TankStage }[] = [
   { label: 'Active Ferment', stage: 'active_ferment' },
@@ -256,8 +260,8 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
     ? new Date(sheet_split.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
     : ''
   const splitLines = sheet_split && !isEmpty ? (
-    <div className={`${SPLIT_BOX} px-1.5 py-1 text-[11px] leading-snug`} title={sheet_split.label}>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-700 whitespace-nowrap">Packaging splits</p>
+    <div className={`${SPLIT_BOX} px-2 py-1 text-[11px] leading-snug`} title={sheet_split.label}>
+      <p className={`${SPLIT_HEAD} whitespace-nowrap`}>Packaging splits</p>
       <p className="font-semibold text-gray-900 whitespace-nowrap">{packDay}{sheet_split.proposed ? ' (proposed)' : ''}</p>
       {sheet_split.parts.map((part) => <p key={part} className="whitespace-nowrap text-gray-700">{part}</p>)}
       {fitLabel(sheet_split.fit) && <p className="font-semibold text-malt-dark">{fitLabel(sheet_split.fit)}</p>}
@@ -268,11 +272,11 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
   // counted in cartons and kegs so it never reads as the pack plan above it.
   // Never made before: nothing shown.
   const stockLines = stock && !isEmpty ? (
-    <div className="mt-1 rounded-md bg-gray-100 px-1.5 py-1 text-[11px] leading-snug tabular-nums" title="Stock on hand now, from the Sales App">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">Current stock</p>
+    <div className={`${STOCK_BOX} mt-1 pt-1 px-0.5 text-[11px] leading-snug`} title="Stock on hand now, from the Sales App">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400 whitespace-nowrap">Current stock</p>
       {stock.rows.map((r) => (
-        <p key={r.sku} className="whitespace-nowrap text-gray-500">
-          {r.format} <span className={`font-semibold ${r.onHand <= 0 ? 'text-red-700' : 'text-gray-900'}`}>{stockQty(r)}</span>
+        <p key={r.sku} className="whitespace-nowrap text-gray-400">
+          {r.format} <span className={r.onHand <= 0 ? 'font-semibold text-red-700' : 'text-gray-500'}>{stockQty(r)}</span>
         </p>
       ))}
     </div>
@@ -446,8 +450,8 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
             {[brew.style, `${Math.round(brew.volume_l).toLocaleString('en-AU')} L`].filter(Boolean).join(' · ')}
           </p>
           {sheet_split && (
-            <div className={`${SPLIT_BOX} mt-1 px-1.5 py-1 text-xs`}>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-700">Packaging splits</p>
+            <div className={`${SPLIT_BOX} mt-1 px-2 py-1 text-xs`}>
+              <p className={SPLIT_HEAD}>Packaging splits</p>
               <p className="truncate text-gray-700">
                 <span className="font-semibold text-gray-900">{packDay}{sheet_split.proposed ? ' (proposed)' : ''}</span> · {sheet_split.parts.join(' · ')}
               </p>
@@ -455,10 +459,10 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
             </div>
           )}
           {stock && (
-            <p className="mt-1 max-w-full truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 tabular-nums">
-              <span className="font-semibold text-gray-700">Current stock</span>
+            <p className={`${STOCK_BOX} mt-1 pt-1 max-w-full truncate text-xs text-gray-400`}>
+              <span className="font-medium text-gray-500">Current stock</span>
               {stock.rows.map((r) => (
-                <span key={r.sku}> · {r.format} <span className={`font-semibold ${r.onHand <= 0 ? 'text-red-700' : 'text-gray-900'}`}>{stockQty(r)}</span></span>
+                <span key={r.sku}> · {r.format} <span className={r.onHand <= 0 ? 'font-semibold text-red-700' : 'text-gray-500'}>{stockQty(r)}</span></span>
               ))}
             </p>
           )}

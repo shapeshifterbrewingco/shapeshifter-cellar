@@ -49,6 +49,9 @@ interface TankCardProps {
   compact?: boolean
 }
 
+// Packaging splits sit in a raised white panel, so they stand out above the flat grey Current stock box
+const SPLIT_BOX = 'rounded-md bg-white ring-1 ring-black/10 shadow-[0_2px_6px_rgba(16,24,40,0.12)] tabular-nums'
+
 const STAGE_TRANSITIONS: { label: string; stage: TankStage }[] = [
   { label: 'Active Ferment', stage: 'active_ferment' },
   { label: 'Diacetyl Rest', stage: 'diacetyl_rest' },
@@ -253,9 +256,10 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
     ? new Date(sheet_split.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
     : ''
   const splitLines = sheet_split && !isEmpty ? (
-    <div className="text-[11px] leading-snug text-gray-500 tabular-nums" title={sheet_split.label}>
-      <p className="font-semibold text-gray-700 whitespace-nowrap">Pack {packDay}{sheet_split.proposed ? ' (proposed)' : ''}</p>
-      {sheet_split.parts.map((part) => <p key={part} className="whitespace-nowrap">{part}</p>)}
+    <div className={`${SPLIT_BOX} px-1.5 py-1 text-[11px] leading-snug`} title={sheet_split.label}>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-700 whitespace-nowrap">Packaging splits</p>
+      <p className="font-semibold text-gray-900 whitespace-nowrap">{packDay}{sheet_split.proposed ? ' (proposed)' : ''}</p>
+      {sheet_split.parts.map((part) => <p key={part} className="whitespace-nowrap text-gray-700">{part}</p>)}
       {fitLabel(sheet_split.fit) && <p className="font-semibold text-malt-dark">{fitLabel(sheet_split.fit)}</p>}
     </div>
   ) : null
@@ -442,11 +446,14 @@ export function TankCard({ data, recipes, currentUser, allTanks, settings, cardS
             {[brew.style, `${Math.round(brew.volume_l).toLocaleString('en-AU')} L`].filter(Boolean).join(' · ')}
           </p>
           {sheet_split && (
-            <p className="text-xs text-gray-400 truncate tabular-nums">
-              Pack {packDay}{sheet_split.proposed ? ' (proposed)' : ''} · {sheet_split.parts.join(' · ')}
-            </p>
+            <div className={`${SPLIT_BOX} mt-1 px-1.5 py-1 text-xs`}>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-700">Packaging splits</p>
+              <p className="truncate text-gray-700">
+                <span className="font-semibold text-gray-900">{packDay}{sheet_split.proposed ? ' (proposed)' : ''}</span> · {sheet_split.parts.join(' · ')}
+              </p>
+              {fitLabel(sheet_split.fit) && <p className="font-semibold text-malt-dark truncate">{fitLabel(sheet_split.fit)}</p>}
+            </div>
           )}
-          {fitLabel(sheet_split?.fit) && <p className="text-xs font-semibold text-malt-dark truncate">{fitLabel(sheet_split?.fit)}</p>}
           {stock && (
             <p className="mt-1 max-w-full truncate rounded-md bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 tabular-nums">
               <span className="font-semibold text-gray-700">Current stock</span>
